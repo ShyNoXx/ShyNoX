@@ -61,6 +61,11 @@ const envSchema = z.object({
   APNS_KEY_PATH: z.string().optional(),
   APNS_KEY_CONTENT: z.string().optional(),
   APNS_PRODUCTION: booleanString(false),
+
+  // Discord (webhook-based notifications — no Apple account required)
+  DISCORD_ENABLED: booleanString(true),
+  DISCORD_WEBHOOK_URL: z.string().url().optional(),
+  DISCORD_USERNAME: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -112,6 +117,12 @@ export const config = {
     keyPath: raw.APNS_KEY_PATH,
     keyContent: raw.APNS_KEY_CONTENT,
     production: raw.APNS_PRODUCTION,
+  },
+
+  discord: {
+    enabled: raw.DISCORD_ENABLED,
+    webhookUrl: raw.DISCORD_WEBHOOK_URL,
+    username: raw.DISCORD_USERNAME,
   },
 } as const;
 

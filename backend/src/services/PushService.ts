@@ -9,25 +9,24 @@ import { readFileSync } from 'node:fs';
 import apn from 'apn';
 import { config } from '../config/env';
 import { DeviceRepository } from '../repositories/DeviceRepository';
-import { NotificationEventType } from '../types/domain';
 import { logger } from '../utils/logger';
+import {
+  ChannelResult,
+  NotificationChannel,
+  NotificationPayload,
+} from './NotificationChannel';
 
 const log = logger.child({ module: 'push' });
 
-export interface PushPayload {
-  title: string;
-  body: string;
-  animeId: number;
-  eventType: NotificationEventType;
-}
+/** Retained alias for callers that referenced the APNs-specific payload type. */
+export type PushPayload = NotificationPayload;
 
-export interface PushResult {
-  sent: number;
-  failed: number;
+export interface PushResult extends ChannelResult {
   pruned: number;
 }
 
-export class PushService {
+export class PushService implements NotificationChannel {
+  readonly name = 'apns';
   private provider: apn.Provider | null = null;
   private readonly deviceRepo: DeviceRepository;
 
@@ -93,6 +92,11 @@ export class PushService {
   async broadcast(payload: PushPayload): Promise<PushResult> {
     const tokens = await this.deviceRepo.allTokens();
     return this.dispatch(tokens, payload);
+  }
+
+  /** NotificationChannel entry point — broadcasts to all devices. */
+  async send(payload: NotificationPayload): Promise<ChannelResult> {
+    return this.broadcast(payload);
   }
 
   private async dispatch(tokens: string[], payload: PushPayload): Promise<PushResult> {

@@ -1,14 +1,16 @@
 /**
- * Orchestrates: detect changes -> dedupe via history -> dispatch push.
+ * Orchestrates: detect changes -> dedupe via history -> dispatch to channels.
  *
  * This is the single entry point the scheduler invokes. It guarantees no
  * duplicate notifications by atomically claiming each event in
- * notification_history (UNIQUE constraint) *before* sending push.
+ * notification_history (UNIQUE constraint) *before* fanning the event out to
+ * every configured channel (APNs, Discord, ...).
  */
 import { NotificationHistoryRepository } from '../repositories/NotificationHistoryRepository';
 import { logger } from '../utils/logger';
 import { ChangeDetectionService } from './ChangeDetectionService';
-import { PushService } from './PushService';
+import { createChannels } from './channels';
+import { NotificationChannel } from './NotificationChannel';
 
 const log = logger.child({ module: 'notification-pipeline' });
 
@@ -23,7 +25,7 @@ export class NotificationPipeline {
   constructor(
     private readonly detector = new ChangeDetectionService(),
     private readonly historyRepo = new NotificationHistoryRepository(),
-    private readonly push = new PushService(),
+    private readonly channels: NotificationChannel[] = createChannels(),
   ) {}
 
   async run(): Promise<PipelineResult> {
@@ -52,13 +54,20 @@ export class NotificationPipeline {
           continue;
         }
 
-        const result = await this.push.broadcast({
+        // Fan out to every configured channel; count the event as delivered if
+        // at least one channel succeeded. A channel failure never blocks others.
+        const payload = {
           title: event.notificationTitle,
           body: event.notificationBody,
           animeId: event.animeId,
           eventType: event.type,
-        });
-        if (result.sent > 0) notificationsSent += 1;
+        };
+        const results = await Promise.all(
+          this.channels
+            .filter((channel) => channel.isConfigured)
+            .map((channel) => channel.send(payload)),
+        );
+        if (results.some((result) => result.sent > 0)) notificationsSent += 1;
       }
     }
 

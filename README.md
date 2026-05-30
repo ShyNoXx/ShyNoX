@@ -109,7 +109,7 @@ All JSON. If `API_KEYS` is set, every route except `/health` requires an
 | `POST` | `/device/unregister` | `{ token }` |
 | `POST` | `/notifications/test` | `{ token?, title?, body?, animeId? }` |
 | `GET`  | `/notifications/history` | Recent sent notifications |
-| `GET`  | `/notifications/stats` | Device count + APNs status |
+| `GET`  | `/notifications/stats` | Device count + per-channel (APNs, Discord) status |
 | `POST` | `/admin/poll` | Trigger a poll cycle now (testing) |
 
 ---
@@ -211,6 +211,42 @@ curl -X POST http://localhost:8080/notifications/test \
   -H "Content-Type: application/json" \
   -d '{"title":"Anime Tracker","body":"Solo Leveling Episode 13 is now available."}'
 ```
+
+---
+
+## Discord notifications (no Apple Developer account required)
+
+APNs needs a Mac to build/sign the app **and** a paid Apple Developer
+account. If you have neither, you can still get real push notifications on
+your phone through a **Discord webhook** — the backend posts each detected
+event to a Discord channel, and Discord's mobile app delivers the native
+push. It's free and works on any host.
+
+Notification channels are pluggable: the `NotificationPipeline` fans every
+event out to all *configured* channels (`NotificationChannel`), so APNs and
+Discord can run together or independently. A channel is "configured" purely
+based on its env vars.
+
+1. In Discord: **Server Settings → Integrations → Webhooks → New Webhook**,
+   pick the target channel, and **Copy Webhook URL**.
+2. Configure the backend env:
+   ```
+   DISCORD_ENABLED=true
+   DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/XXXX/YYYY
+   DISCORD_USERNAME=Anime Tracker   # optional display name
+   ```
+3. Send a test (no device registration needed):
+   ```bash
+   curl -X POST http://localhost:8080/notifications/test \
+     -H "Content-Type: application/json" \
+     -d '{"title":"Anime Tracker","body":"Solo Leveling Episode 13 is now available.","animeId":151807}'
+   ```
+   The response reports a per-channel breakdown, e.g. `{ "discord": { "sent": 1, "failed": 0 } }`,
+   and `GET /notifications/stats` lists every channel and whether it's configured.
+
+Each notification is posted as a colour-coded embed (colour varies by event
+type) that deep-links to the anime's AniList page. To turn Discord off,
+unset `DISCORD_WEBHOOK_URL` or set `DISCORD_ENABLED=false`.
 
 ---
 
