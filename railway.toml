@@ -1,0 +1,17 @@
+# Alternative Railway config (TOML). Use either railway.json or railway.toml.
+#
+# Provision a PostgreSQL plugin in your Railway project; Railway injects
+# DATABASE_URL automatically. Set PGSSL=true and the APNS_* variables in the
+# service's Variables tab. Upload the AuthKey via APNS_KEY_CONTENT (base64) since
+# Railway has no persistent file mounts.
+
+[build]
+builder = "dockerfile"
+dockerfilePath = "backend/Dockerfile"
+
+[deploy]
+startCommand = "node dist/index.js"
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 10

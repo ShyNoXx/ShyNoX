@@ -1,0 +1,57 @@
+# Local development stack: PostgreSQL + the Anime Tracker backend.
+#
+#   docker compose up --build
+#
+# The backend runs migrations automatically on boot. APNs is optional locally —
+# leave APNS_ENABLED=false to skip push (the rest of the API still works).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: anime
+      POSTGRES_PASSWORD: anime
+      POSTGRES_DB: anime_tracker
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U anime -d anime_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DATABASE_URL: postgres://anime:anime@db:5432/anime_tracker
+      PGSSL: "false"
+      POLL_CRON: "*/30 * * * *"
+      POLL_ON_STARTUP: "true"
+      # --- APNs (fill in to enable push) ---
+      APNS_ENABLED: "false"
+      APNS_KEY_ID: ""
+      APNS_TEAM_ID: ""
+      APNS_BUNDLE_ID: "com.example.AnimeTracker"
+      APNS_PRODUCTION: "false"
+      # Mount your AuthKey and point here, e.g. /run/secrets/apns_key.p8
+      APNS_KEY_PATH: ""
+      # Optional API key(s) the iOS app must send via x-api-key.
+      API_KEYS: ""
+    ports:
+      - "8080:8080"
+    # To enable APNs, mount the key read-only and set APNS_KEY_PATH above:
+    # volumes:
+    #   - ./backend/secrets/AuthKey.p8:/run/secrets/apns_key.p8:ro
+
+volumes:
+  pgdata:

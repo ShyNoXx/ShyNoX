@@ -1,0 +1,10 @@
+node_modules
+dist
+npm-debug.log
+.env
+.env.*
+secrets
+*.p8
+.git
+.DS_Store
+coverage

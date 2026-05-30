@@ -1,0 +1,36 @@
+# XcodeGen project specification.
+#
+# The `.xcodeproj` is intentionally NOT committed (it's generated + noisy).
+# Regenerate it with:  brew install xcodegen && cd ios/AnimeTracker && xcodegen generate
+#
+# This keeps the repo clean while giving a reproducible, reviewable project
+# definition.
+name: AnimeTracker
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: "" # set your Apple Developer Team ID here
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Dark mode only — see UIUserInterfaceStyle in Info.plist.
+
+targets:
+  AnimeTracker:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.AnimeTracker
+        # Use the committed, hand-maintained Info.plist + entitlements.
+        INFOPLIST_FILE: Sources/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sources/App/AnimeTracker.entitlements
